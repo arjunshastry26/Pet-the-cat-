@@ -2,378 +2,757 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pet the Cat</title>
-<meta name="description" content="Pet the cat. Get lofi beats.">
+<meta name="description" content="Stroke the cat's fur. It purrs.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐈</text></svg>">
 <style>
   :root {
-    --bg1: #fbe9d7;
-    --bg2: #f6d5c3;
-    --ink: #4a3a3a;
-    --muted: #8a7070;
-    --fur: #f2a65a;
-    --fur-dark: #d9823b;
-    --belly: #fff3e3;
-    --nose: #e77b8a;
-    --heart: #ff6b8b;
-    --card: rgba(255,255,255,.55);
+    --page: #eef0f4;
+    --ink: #2a2f3a;
+    --muted: #7a8090;
+    --chip: rgba(255,255,255,.75);
+    --chip-hover: rgba(255,255,255,1);
+    --ring: #2a2f3a;
+    --panel: #ffffff;
+    --border: rgba(0,0,0,.08);
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg1: #1f1b2e;
-      --bg2: #2b2440;
-      --ink: #f1e6ff;
-      --muted: #a99bc0;
-      --card: rgba(255,255,255,.08);
-    }
+  :root[data-theme="dark"] {
+    --page: #0f1420;
+    --ink: #e8ecf4;
+    --muted: #7d8699;
+    --chip: rgba(20,26,40,.72);
+    --chip-hover: rgba(36,44,64,.95);
+    --ring: #e8ecf4;
+    --panel: #171d2b;
+    --border: rgba(255,255,255,.08);
   }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
+  html, body { margin: 0; height: 100%; }
   body {
-    background: radial-gradient(circle at 50% 30%, var(--bg2), var(--bg1) 70%);
-    color: var(--ink);
-    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    overflow: hidden; user-select: none; -webkit-user-select: none;
-    touch-action: none;
+    background: var(--page); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    transition: background .3s;
+    overflow: hidden;
   }
-  h1 { margin: 0 0 .2em; font-size: clamp(1.8rem, 6vw, 3rem); letter-spacing: .02em; }
-  .sub { margin: 0 0 1rem; color: var(--muted); font-size: 1rem; text-align: center; padding: 0 16px; }
-  #stage { position: relative; width: min(420px, 90vw); aspect-ratio: 1 / 1; cursor: grab; }
-  #stage.petting { cursor: grabbing; }
-  #cat { width: 100%; height: 100%; display: block; overflow: visible; }
-  #cat .body-g { transform-origin: 200px 330px; transition: transform .25s ease; }
-  #stage.petting #cat .body-g { animation: squish .5s ease-in-out infinite alternate; }
-  @keyframes squish { from { transform: scale(1,1); } to { transform: scale(1.03,.97); } }
-  #cat .tail { transform-origin: 300px 320px; animation: tail 2.4s ease-in-out infinite alternate; }
-  #stage.petting #cat .tail { animation-duration: .7s; }
-  @keyframes tail { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
-  #cat .eyes-open { transition: opacity .15s; }
-  #cat .eyes-happy { opacity: 0; transition: opacity .15s; }
-  #stage.petting #cat .eyes-open { opacity: 0; }
-  #stage.petting #cat .eyes-happy { opacity: 1; }
-  #cat .blush { opacity: 0; transition: opacity .3s; }
-  #stage.petting #cat .blush { opacity: .7; }
-  .heart {
-    position: absolute; pointer-events: none; font-size: 22px; color: var(--heart);
-    animation: float 1.4s ease-out forwards;
+  #app {
+    height: 100%; display: flex; flex-direction: column;
+    padding: 16px 16px 8px; max-width: 1640px; margin: 0 auto; gap: 14px;
   }
-  @keyframes float {
-    from { opacity: 1; transform: translate(-50%, -50%) scale(.6); }
-    to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% - 90px)) scale(1.2); }
+  #app:fullscreen { max-width: none; background: var(--page); }
+  .card {
+    position: relative; flex: 1 1 auto; min-height: 260px;
+    border-radius: 22px; overflow: hidden; background: #9aa2b2;
+    box-shadow: 0 10px 40px rgba(0,0,0,.18);
   }
-  .note { position: absolute; pointer-events: none; font-size: 20px; color: var(--muted); animation: float 1.8s ease-out forwards; }
-  .stats {
-    margin-top: 1rem; background: var(--card); border-radius: 999px; padding: .5rem 1.2rem;
-    display: flex; gap: 1.2rem; align-items: center; font-size: 1rem; backdrop-filter: blur(6px);
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  canvas.active { cursor: grabbing; }
+  .icon {
+    width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center;
+    background: transparent; color: var(--ink); cursor: pointer; transition: background .15s;
   }
-  .stats b { font-variant-numeric: tabular-nums; }
-  button {
-    font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: .2rem .4rem;
-    border-radius: 8px;
+  .icon:hover { background: var(--chip); }
+  .icon svg { width: 24px; height: 24px; }
+  #themeBtn {
+    position: absolute; top: 16px; right: 16px; background: var(--chip); backdrop-filter: blur(8px);
   }
-  button:hover { background: rgba(0,0,0,.06); }
-  #vol { width: 90px; accent-color: var(--fur-dark); }
-  .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; width: 18px; }
-  .eq span { width: 4px; background: var(--fur-dark); height: 3px; border-radius: 2px; transition: height .1s; }
-  footer { position: fixed; bottom: 10px; font-size: .8rem; color: var(--muted); }
+  #themeBtn:hover { background: var(--chip-hover); }
+  .bar { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+  .swatches {
+    display: flex; gap: 12px; overflow-x: auto; padding: 7px 7px; flex: 1 1 auto;
+    scrollbar-width: none;
+  }
+  .swatches::-webkit-scrollbar { display: none; }
+  .swatch {
+    position: relative; flex: 0 0 auto; width: 60px; height: 60px; border-radius: 50%;
+    border: 0; padding: 0; cursor: pointer; background: none;
+    transition: transform .15s;
+  }
+  .swatch:hover { transform: scale(1.06); }
+  .swatch canvas { position: static; width: 100%; height: 100%; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  .swatch.sel::before {
+    content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2.5px solid var(--ring);
+  }
+  .swatch .check {
+    display: none; position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%;
+    background: #4a7bd0; color: #fff; place-items: center; border: 2px solid var(--page);
+  }
+  .swatch.sel .check { display: grid; }
+  .swatch .check svg { width: 12px; height: 12px; }
+  .tools { display: flex; gap: 6px; flex: 0 0 auto; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 2px; }
+  .panel {
+    position: fixed; right: 24px; bottom: 100px; width: 270px; background: var(--panel); color: var(--ink);
+    border: 1px solid var(--border); border-radius: 16px; padding: 16px 18px; z-index: 10;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+  .panel[hidden] { display: none; }
+  .panel h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .panel label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  .panel input[type=range] { width: 100%; accent-color: #4a7bd0; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 640px) {
+    #app { padding: 10px 10px 6px; gap: 10px; }
+    .swatch { width: 52px; height: 52px; }
+    .swatches { gap: 12px; }
+    .icon { width: 40px; height: 40px; }
+    .panel { right: 10px; left: 10px; width: auto; bottom: 90px; }
+  }
 </style>
 </head>
 <body>
-  <h1>pet the cat</h1>
-  <p class="sub">move your cursor (or finger) across the cat. it plays lofi when it's happy.</p>
-
-  <div id="stage" aria-label="A cat you can pet">
-    <svg id="cat" viewBox="0 0 400 400" aria-hidden="true">
-      <ellipse cx="200" cy="368" rx="120" ry="14" fill="rgba(0,0,0,.12)"/>
-      <g class="tail">
-        <path d="M290 330 C 360 320, 370 250, 340 210" stroke="var(--fur-dark)" stroke-width="26" fill="none" stroke-linecap="round"/>
-      </g>
-      <g class="body-g">
-        <!-- body -->
-        <ellipse cx="200" cy="300" rx="110" ry="72" fill="var(--fur)"/>
-        <ellipse cx="200" cy="318" rx="62" ry="44" fill="var(--belly)"/>
-        <!-- paws -->
-        <ellipse cx="150" cy="362" rx="26" ry="14" fill="var(--fur)"/>
-        <ellipse cx="250" cy="362" rx="26" ry="14" fill="var(--fur)"/>
-        <!-- head -->
-        <g class="head">
-          <path d="M112 150 L128 60 L182 118 Z" fill="var(--fur)"/>
-          <path d="M288 150 L272 60 L218 118 Z" fill="var(--fur)"/>
-          <path d="M128 135 L136 85 L166 118 Z" fill="var(--nose)" opacity=".55"/>
-          <path d="M272 135 L264 85 L234 118 Z" fill="var(--nose)" opacity=".55"/>
-          <ellipse cx="200" cy="180" rx="100" ry="85" fill="var(--fur)"/>
-          <!-- stripes -->
-          <path d="M200 98 v26 M180 102 v18 M220 102 v18" stroke="var(--fur-dark)" stroke-width="7" stroke-linecap="round"/>
-          <!-- eyes -->
-          <g class="eyes-open" fill="#3a2a2a">
-            <ellipse cx="160" cy="178" rx="11" ry="15"/>
-            <ellipse cx="240" cy="178" rx="11" ry="15"/>
-            <circle cx="164" cy="172" r="4" fill="#fff"/>
-            <circle cx="244" cy="172" r="4" fill="#fff"/>
-          </g>
-          <g class="eyes-happy" stroke="#3a2a2a" stroke-width="6" fill="none" stroke-linecap="round">
-            <path d="M146 182 Q160 166 174 182"/>
-            <path d="M226 182 Q240 166 254 182"/>
-          </g>
-          <ellipse class="blush" cx="138" cy="212" rx="16" ry="9" fill="var(--nose)"/>
-          <ellipse class="blush" cx="262" cy="212" rx="16" ry="9" fill="var(--nose)"/>
-          <!-- nose & mouth -->
-          <path d="M192 202 L208 202 L200 212 Z" fill="var(--nose)"/>
-          <path d="M200 212 Q192 226 182 220 M200 212 Q208 226 218 220" stroke="#3a2a2a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
-          <!-- whiskers -->
-          <g stroke="#3a2a2a" stroke-width="2.5" stroke-linecap="round" opacity=".6">
-            <path d="M120 200 L70 192 M120 210 L68 214"/>
-            <path d="M280 200 L330 192 M280 210 L332 214"/>
-          </g>
-        </g>
-      </g>
-    </svg>
+<main id="app">
+  <h1 class="sr">Pet the cat</h1>
+  <div class="card" id="card">
+    <canvas id="cv" aria-label="A cat lying on a blanket. Drag across it to stroke its fur."></canvas>
+    <button class="icon" id="themeBtn" title="Toggle light / dark"></button>
   </div>
-
-  <div class="stats">
-    <span>pets: <b id="count">0</b></span>
-    <span class="eq" aria-hidden="true"><span></span><span></span><span></span></span>
-    <button id="mute" title="Mute / unmute">🔊</button>
-    <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
+  <div class="bar">
+    <div class="swatches" id="swatches" role="radiogroup" aria-label="Fur"></div>
+    <div class="tools">
+      <button class="icon" id="settingsBtn" title="Settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+      <button class="icon" id="muteBtn" title="Mute / unmute"></button>
+      <button class="icon" id="fsBtn" title="Fullscreen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+      </button>
+    </div>
   </div>
-
-  <footer>made with ♡ and a little web audio</footer>
+  <footer>stroke with the grain for more purrs</footer>
+  <div class="panel" id="panel" hidden>
+    <h3>Settings</h3>
+    <label for="sLen">Fur length</label>
+    <input id="sLen" type="range" min="0.5" max="1.8" step="0.05" value="1">
+    <label for="sDen">Fur density</label>
+    <input id="sDen" type="range" min="0.4" max="1.6" step="0.05" value="1">
+    <label for="sVol">Purr volume</label>
+    <input id="sVol" type="range" min="0" max="1" step="0.01" value="0.8">
+  </div>
+</main>
 
 <script>
 (() => {
-  const stage = document.getElementById('stage');
-  const countEl = document.getElementById('count');
-  const muteBtn = document.getElementById('mute');
-  const volEl = document.getElementById('vol');
-  const eqBars = document.querySelectorAll('.eq span');
+'use strict';
+// ---------------------------------------------------------------- utils
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const smooth = (e0, e1, x) => { const t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+function hash(x, y, s) {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 982451653);
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+function vnoise(x, y, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y, s = 0) {
+  let t = 0, a = .5, f = 1;
+  for (let i = 0; i < 4; i++) { t += a * vnoise(x * f, y * f, s + i * 17); f *= 2; a *= .5; }
+  return t / .9375;
+}
+let seed = 1;
+const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
 
-  let pets = 0;
-  try { pets = parseInt(localStorage.getItem('pets') || '0', 10) || 0; } catch {}
-  countEl.textContent = pets;
+// ---------------------------------------------------------------- cat geometry (virtual 1000x500 space)
+const HEAD = { x: 300, y: 250, rx: 78, ry: 84 };
+const NECK = { x: 392, y: 252, rx: 82, ry: 92 };
+const BODY = { x: 540, y: 255, rx: 205, ry: 110 };
+const ellD = (e, x, y) => { const a = (x - e.x) / e.rx, b = (y - e.y) / e.ry; return Math.sqrt(a * a + b * b); };
+const bodyD = (x, y) => Math.min(ellD(HEAD, x, y), ellD(NECK, x, y), ellD(BODY, x, y));
 
-  // ---------- Lofi engine (all synthesized, no files) ----------
-  let ctx, master, musicBus, filter, started = false, muted = false;
-  const BPM = 78, beat = 60 / BPM, sixteenth = beat / 4;
-  // Cozy jazzy progression: Fmaj7 - Em7 - Dm7 - Cmaj7 (as MIDI notes)
-  const chords = [
-    [53, 57, 60, 64], // Fmaj7
-    [52, 55, 59, 62], // Em7
-    [50, 53, 57, 60], // Dm7
-    [48, 52, 55, 59], // Cmaj7
-  ];
-  const bassNotes = [41, 40, 38, 36];
-  const melodyScale = [72, 74, 76, 79, 81, 84]; // C major pentatonic-ish
-  let step = 0, nextTime = 0, timer = null;
-  let targetGain = 0;
-  let lastPetAt = 0;
+const EARS = [-118, 118].map(deg => {
+  const th = deg * Math.PI / 180;
+  const c = { x: HEAD.x + HEAD.rx * .78 * Math.cos(th), y: HEAD.y + HEAD.ry * .78 * Math.sin(th) };
+  let nx = Math.cos(th) - .55, ny = Math.sin(th); const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
+  const tx = -ny, ty = nx;
+  return {
+    c, a: { x: c.x + tx * 27, y: c.y + ty * 27 }, b: { x: c.x - tx * 27, y: c.y - ty * 27 },
+    t: { x: c.x + nx * 52, y: c.y + ny * 52 }, ang: 0, vel: 0,
+  };
+});
 
-  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const TAIL_REST = [{ x: 700, y: 262 }, { x: 835, y: 228 }, { x: 935, y: 330 }, { x: 852, y: 445 }];
+function bez(P, t) {
+  const m = 1 - t;
+  const a = m * m * m, b = 3 * m * m * t, c = 3 * m * t * t, d = t * t * t;
+  const x = a * P[0].x + b * P[1].x + c * P[2].x + d * P[3].x;
+  const y = a * P[0].y + b * P[1].y + c * P[2].y + d * P[3].y;
+  const tx = 3 * m * m * (P[1].x - P[0].x) + 6 * m * t * (P[2].x - P[1].x) + 3 * t * t * (P[3].x - P[2].x);
+  const ty = 3 * m * m * (P[1].y - P[0].y) + 6 * m * t * (P[2].y - P[1].y) + 3 * t * t * (P[3].y - P[2].y);
+  const l = Math.hypot(tx, ty) || 1;
+  return { x, y, tx: tx / l, ty: ty / l };
+}
+const tailR = t => (25 - 11 * t) * (t > .9 ? Math.sqrt(Math.max(0, (1 - t) / .1)) * .7 + .3 : 1);
 
-  function init() {
-    if (ctx) return;
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain();
-    master.gain.value = parseFloat(volEl.value);
-    master.connect(ctx.destination);
+// ---------------------------------------------------------------- fur patterns
+function tabby(p, freq, sharp = .35) {
+  if (p.part === 'tail') return smooth(.5 - sharp / 2, .5 + sharp / 2, .5 + .5 * Math.sin(p.t * Math.PI * 11 + 1));
+  if (p.part === 'ear') return .6;
+  if (p.part === 'head') {
+    const a = (p.y - 250) * .16 + fbm(p.x * .02, p.y * .02, 3) * 2;
+    return smooth(.5 - sharp / 2, .5 + sharp / 2, .5 + .5 * Math.sin(a)) * smooth(360, 300, p.x) * .9;
+  }
+  const a = p.x / 1000 * freq * Math.PI * 2 + fbm(p.x * .008, p.y * .008, 5) * 4 + Math.abs(p.v) * 1.4;
+  const s = smooth(.5 - sharp / 2, .5 + sharp / 2, .5 + .5 * Math.sin(a));
+  return Math.max(s, .75 * Math.exp(-((p.v / .22) ** 2)));
+}
+const patches = (p, s, th) => smooth(th - .04, th + .04, fbm(p.x * .007 + 3, p.y * .007, s));
 
-    // music bus fades in while petting, out when you stop
-    musicBus = ctx.createGain();
-    musicBus.gain.value = 0;
-    filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 1800;
-    filter.Q.value = 0.7;
-    musicBus.connect(filter);
-    filter.connect(master);
+const PATTERNS = [
+  { id: 'black', name: 'Black', f: p => mix([26, 24, 27], [58, 48, 42], .35 * fbm(p.x * .01, p.y * .01)) },
+  { id: 'orange', name: 'Orange tabby', f: p => mix([228, 146, 72], [178, 88, 36], tabby(p, 16)) },
+  { id: 'calico', name: 'Calico', f: p => {
+      const o = patches(p, 11, .56), k = patches(p, 23, .6);
+      return mix(mix([238, 234, 226], [216, 130, 60], o), [36, 32, 32], k * (1 - o * .6));
+  } },
+  { id: 'white', name: 'White', f: p => mix([244, 241, 235], [222, 214, 200], .5 * fbm(p.x * .01, p.y * .01, 2)) },
+  { id: 'silver', name: 'Silver tabby', f: p => {
+      const w = fbm(p.x * .006, p.y * .006, 8) * 7;
+      const s = p.part === 'body' ? smooth(.35, .65, .5 + .5 * Math.sin(p.x * .035 + w + Math.abs(p.v) * 2)) : tabby(p, 14);
+      return mix([206, 208, 210], [48, 48, 54], s);
+  } },
+  { id: 'tuxedo', name: 'Tuxedo', f: p => {
+      const white = p.part === 'tail' ? 0 : smooth(.55, .75, Math.abs(p.v)) * smooth(470, 360, p.x)
+        + (p.part === 'head' ? smooth(250, 225, p.x) : 0);
+      return mix([24, 23, 26], [240, 238, 234], clamp(white, 0, 1));
+  } },
+  { id: 'tortie', name: 'Tortoiseshell', f: p => {
+      const k = smooth(.42, .58, fbm(p.x * .02, p.y * .02, 31));
+      return mix(mix([40, 30, 26], [196, 110, 50], k), [120, 70, 40], .25 * fbm(p.x * .06, p.y * .06, 4));
+  } },
+  { id: 'blue', name: 'Gray', f: p => mix([128, 133, 142], [96, 100, 110], fbm(p.x * .012, p.y * .012, 6)) },
+  { id: 'brown', name: 'Brown tabby', f: p => mix([164, 130, 92], [56, 40, 28], tabby(p, 18)) },
+  { id: 'siamese', name: 'Siamese', f: p => {
+      const cream = [236, 229, 216], saddle = [150, 140, 134], point = [50, 41, 41];
+      if (p.part === 'ear') return point;
+      if (p.part === 'tail') return mix([120, 105, 100], point, smooth(0, .3, p.t));
+      if (p.part === 'head') return mix(mix(cream, [196, 184, 172], .5), point, smooth(330, 222, p.x) * .95);
+      const s = .62 * Math.exp(-((p.v / .7) ** 2)) * smooth(.2, .5, p.u) * smooth(1.02, .72, p.u) + .18 * fbm(p.x * .01, p.y * .01, 7);
+      return mix(mix(cream, saddle, s), point, smooth(.86, 1, p.u) * .45);
+  } },
+  { id: 'cream', name: 'Fluffy cream', len: 1.45, f: p => mix([226, 222, 216], [160, 158, 162], .55 * fbm(p.x * .008, p.y * .008, 12) * (p.part === 'tail' ? 1.2 : 1)) },
+  { id: 'tiger', name: 'Golden tiger', f: p => mix([236, 172, 78], [62, 36, 20], tabby(p, 13, .18)) },
+  { id: 'mackerel', name: 'White & gray', f: p => {
+      const saddle = (p.part === 'body' ? Math.exp(-((p.v / .75) ** 2)) * smooth(.3, .45, p.u) : p.part === 'tail' ? 1 : p.part === 'ear' ? 1 : smooth(320, 360, p.x));
+      return mix([240, 240, 240], mix([150, 152, 158], [70, 72, 78], tabby(p, 20)), saddle);
+  } },
+  { id: 'sphynx', name: 'Sphynx', len: .28, f: p => {
+      const w = p.part === 'tail' ? 0 : smooth(.6, 1, Math.sin(p.y * .13 + fbm(p.x * .02, p.y * .02, 2) * 5)) * (p.part === 'head' ? .6 : .25);
+      return mix(mix([232, 184, 168], [200, 140, 128], fbm(p.x * .01, p.y * .01, 4) * .6), [170, 110, 100], w);
+  } },
+];
 
-    // gentle wobble (tape wow) on the filter
-    const lfo = ctx.createOscillator();
-    const lfoGain = ctx.createGain();
-    lfo.frequency.value = 0.25; lfoGain.gain.value = 250;
-    lfo.connect(lfoGain).connect(filter.frequency); lfo.start();
+// ---------------------------------------------------------------- state
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const card = document.getElementById('card');
+let W = 0, H = 0, dpr = 1, M = [1, 0, 0, 1, 0, 0], S = 1, portrait = false;
+const bg = document.createElement('canvas'), bgx = bg.getContext('2d');
+const under = document.createElement('canvas'), ux = under.getContext('2d');
 
-    // vinyl crackle
-    const len = ctx.sampleRate * 2;
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      d[i] = (Math.random() * 2 - 1) * 0.012;
-      if (Math.random() < 0.0006) d[i] = (Math.random() * 2 - 1) * 0.5;
+let patIdx = Math.max(0, PATTERNS.findIndex(p => p.id === store.get('pattern', 'siamese')));
+let furLen = 1, furDen = 1, vol = .8, muted = store.get('muted', '0') === '1';
+let theme = store.get('theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+
+// stroke arrays
+let N = 0, nBody = 0, nEar = 0, nTail = 0;
+let rx, ry, gx, gy, len, part, tt, side, dx, dy, px, py, qx, qy, earK;
+let buckets = { body: [], ear: [], tail: [] };
+let tailCols = [], earCol = [[0, 0, 0], [0, 0, 0]];
+let grid = [];
+const GC = 40, GCOLS = Math.ceil(1000 / GC), GROWS = Math.ceil(500 / GC);
+
+function patternInput(x, y, prt, t = 0, sd = 0) {
+  let pp = prt;
+  if (prt === 'body' && ellD(HEAD, x, y) < 1 && x < 355) pp = 'head';
+  return { x, y, part: pp, u: clamp((x - 215) / 535, 0, 1), v: clamp((y - 255) / 110, -1, 1), t, side: sd };
+}
+
+function buildStrokes() {
+  seed = 12345;
+  const pat = PATTERNS[patIdx];
+  const L = 16 * furLen * (pat.len || 1);
+  const bodyCount = Math.round(11000 * furDen);
+  const earCount = Math.round(1100 * furDen);
+  const tailCount = Math.round(1800 * furDen);
+  N = bodyCount + earCount + tailCount; nBody = bodyCount; nEar = earCount; nTail = tailCount;
+  rx = new Float32Array(N); ry = new Float32Array(N); gx = new Float32Array(N); gy = new Float32Array(N);
+  len = new Float32Array(N); part = new Uint8Array(N); tt = new Float32Array(N); side = new Float32Array(N);
+  dx = new Float32Array(N); dy = new Float32Array(N); px = new Float32Array(N); py = new Float32Array(N);
+  qx = new Float32Array(N); qy = new Float32Array(N); earK = new Uint8Array(N);
+
+  let i = 0;
+  // body + head
+  while (i < bodyCount) {
+    const x = 215 + rand() * 540, y = 138 + rand() * 236;
+    if (bodyD(x, y) >= 1) continue;
+    let hx = x - 190, hy = y - 250; const hl = Math.hypot(hx, hy); hx /= hl; hy /= hl;
+    let bx = 1, by = .6 * (y - 255) / 110; const bl = Math.hypot(bx, by); bx /= bl; by /= bl;
+    const w = smooth(320, 420, x);
+    let ax = hx + (bx - hx) * w, ay = hy + (by - hy) * w;
+    const sw = (fbm(x * .015, y * .015, 9) - .5) * .7;
+    const ang = Math.atan2(ay, ax) + sw;
+    rx[i] = x; ry[i] = y; gx[i] = Math.cos(ang); gy[i] = Math.sin(ang);
+    len[i] = L * (.7 + rand() * .55) * (x < 345 ? .72 : 1);
+    part[i] = 0; i++;
+  }
+  // ears
+  for (let k = 0; k < earCount; k++, i++) {
+    const e = EARS[k & 1];
+    // random point in triangle (a, b, tip)
+    let u = rand(), v = rand(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
+    const X = e.a.x * (1 - u - v) + e.b.x * v + e.t.x * u;
+    const Y = e.a.y * (1 - u - v) + e.b.y * v + e.t.y * u;
+    let ux2 = e.t.x - X, uy2 = e.t.y - Y; const ul = Math.hypot(ux2, uy2) || 1;
+    rx[i] = X; ry[i] = Y; gx[i] = ux2 / ul; gy[i] = uy2 / ul;
+    len[i] = L * .5 * (.7 + rand() * .5); part[i] = 1; earK[i] = k & 1;
+  }
+  // tail
+  for (let k = 0; k < tailCount; k++, i++) {
+    tt[i] = Math.pow(rand(), .92); side[i] = rand() * 2 - 1;
+    len[i] = L * (.75 + rand() * .5) * (pat.id === 'cream' ? 1.15 : 1); part[i] = 2;
+  }
+  dx.fill(0); dy.fill(0);
+
+  // spatial grid for body + ears
+  grid = Array.from({ length: GCOLS * GROWS }, () => []);
+  for (let j = 0; j < nBody + nEar; j++) {
+    const c = clamp(Math.floor(rx[j] / GC), 0, GCOLS - 1), r = clamp(Math.floor(ry[j] / GC), 0, GROWS - 1);
+    grid[r * GCOLS + c].push(j);
+  }
+  colorStrokes();
+}
+
+function toKey(c) {
+  const q = v => clamp(Math.round(v / 6) * 6, 0, 255);
+  return `rgb(${q(c[0])},${q(c[1])},${q(c[2])})`;
+}
+function colorStrokes() {
+  seed = 777;
+  const pat = PATTERNS[patIdx];
+  const maps = { body: new Map(), ear: new Map(), tail: new Map() };
+  const add = (m, key, j) => { let a = m.get(key); if (!a) m.set(key, a = []); a.push(j); };
+  for (let j = 0; j < N; j++) {
+    let c, shade;
+    const jit = .86 + rand() * .28;
+    if (part[j] === 0) {
+      c = pat.f(patternInput(rx[j], ry[j], 'body'));
+      const d = clamp(bodyD(rx[j], ry[j]), 0, 1);
+      shade = 1.06 - .42 * d ** 4 - .08 * (ry[j] - 255) / 110;
+      add(maps.body, toKey(c.map(v => v * shade * jit)), j);
+    } else if (part[j] === 1) {
+      c = pat.f(patternInput(rx[j], ry[j], 'ear'));
+      add(maps.ear, toKey(c.map(v => v * .9 * jit)), j);
+    } else {
+      const b = bez(TAIL_REST, tt[j]);
+      c = pat.f(patternInput(b.x, b.y, 'tail', tt[j], side[j]));
+      shade = 1.03 - .38 * Math.abs(side[j]) ** 3;
+      add(maps.tail, toKey(c.map(v => v * shade * jit)), j);
     }
-    const crackle = ctx.createBufferSource();
-    crackle.buffer = buf; crackle.loop = true;
-    const cf = ctx.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 1200;
-    const cg = ctx.createGain(); cg.gain.value = 0.35;
-    crackle.connect(cf).connect(cg).connect(musicBus);
-    crackle.start();
+  }
+  const toArr = m => [...m].map(([k, a]) => [k, Int32Array.from(a)]);
+  buckets = { body: toArr(maps.body), ear: toArr(maps.ear), tail: toArr(maps.tail) };
+  tailCols = [];
+  for (let k = 0; k <= 40; k++) {
+    const t = k / 40, b = bez(TAIL_REST, t);
+    tailCols.push(toKey(pat.f(patternInput(b.x, b.y, 'tail', t, 0)).map(v => v * .82)));
+  }
+  earCol = EARS.map(e => toKey(pat.f(patternInput(e.c.x, e.c.y, 'ear')).map(v => v * .8)));
+  renderUnder();
+}
 
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
-    const nd = noiseBuf.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+// ---------------------------------------------------------------- layout & static layers
+function layout() {
+  const r = card.getBoundingClientRect();
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.round(r.width * dpr); H = Math.round(r.height * dpr);
+  if (!W || !H) return;
+  cv.width = W; cv.height = H;
+  bg.width = under.width = W; bg.height = under.height = H;
+  portrait = H > W * 1.1;
+  if (portrait) {
+    S = Math.min(H / 1000, W / 560) * .96;
+    M = [0, S, -S, 0, W / 2 + 250 * S, H / 2 - 560 * S];
+  } else {
+    S = Math.min(W / 1060, H / 540) * .96;
+    M = [S, 0, 0, S, W / 2 - 560 * S, H / 2 - 290 * S];
   }
-  let noiseBuf;
+  renderBg(); renderUnder();
+}
+function toVirtual(cx, cy) {
+  const x = cx * dpr, y = cy * dpr;
+  if (portrait) return { x: (y - M[5]) / S, y: (M[4] - x) / S };
+  return { x: (x - M[4]) / S, y: (y - M[5]) / S };
+}
 
-  function keys(t, notes, dur) {
-    notes.forEach((n, i) => {
-      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
-      const g = ctx.createGain();
-      o1.type = 'triangle'; o2.type = 'sine';
-      o1.frequency.value = mtof(n); o2.frequency.value = mtof(n) * 2.001;
-      o1.detune.value = (Math.random() - .5) * 12;
-      const tt = t + i * 0.018; // slight strum
-      g.gain.setValueAtTime(0, tt);
-      g.gain.linearRampToValueAtTime(0.06, tt + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.02, tt + 0.6);
-      g.gain.exponentialRampToValueAtTime(0.0001, tt + dur);
-      const g2 = ctx.createGain(); g2.gain.value = 0.25;
-      o1.connect(g); o2.connect(g2).connect(g); g.connect(musicBus);
-      o1.start(tt); o2.start(tt); o1.stop(tt + dur + .05); o2.stop(tt + dur + .05);
-    });
+function renderBg() {
+  const g = bgx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const lg = g.createLinearGradient(0, 0, W, H);
+  lg.addColorStop(0, '#dfe3ea'); lg.addColorStop(1, '#a9b0be');
+  g.fillStyle = lg; g.fillRect(0, 0, W, H);
+  // soft folds
+  seed = 99;
+  for (let k = 0; k < 14; k++) {
+    const x = rand() * W, y = rand() * H, r = (.15 + rand() * .35) * Math.max(W, H);
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    const dark = rand() < .5;
+    rg.addColorStop(0, dark ? 'rgba(40,50,70,.13)' : 'rgba(255,255,255,.16)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
   }
-  function bass(t, n, dur) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine'; o.frequency.value = mtof(n);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.22, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + .05);
+  // weave
+  const step = Math.max(2, Math.round(2 * dpr));
+  for (let y = 0; y < H; y += step) {
+    g.fillStyle = rand() < .5 ? `rgba(255,255,255,${.02 + rand() * .05})` : `rgba(20,30,50,${.02 + rand() * .05})`;
+    g.fillRect(0, y, W, 1);
   }
-  function kick(t) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.frequency.setValueAtTime(120, t);
-    o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
-    g.gain.setValueAtTime(0.5, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
-    o.connect(g).connect(musicBus); o.start(t); o.stop(t + 0.4);
+  for (let x = 0; x < W; x += step) {
+    g.fillStyle = rand() < .5 ? `rgba(255,255,255,${.015 + rand() * .04})` : `rgba(20,30,50,${.015 + rand() * .04})`;
+    g.fillRect(x, 0, 1, H);
   }
-  function noiseHit(t, freq, type, vol, dur) {
-    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
-    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f).connect(g).connect(musicBus); s.start(t); s.stop(t + dur + .02);
-  }
-  function pluck(t, n) {
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'sine'; o.frequency.value = mtof(n);
-    g.gain.setValueAtTime(0, t);
-    g.gain.linearRampToValueAtTime(0.05, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
-    o.connect(g).connect(musicBus); o.start(t); o.stop(t + 1);
-  }
+  // vignette
+  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75);
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,25,40,.28)');
+  g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  // body shadow
+  g.save();
+  g.setTransform(...M);
+  g.filter = `blur(${Math.round(16 * S * dpr / dpr)}px)`;
+  g.fillStyle = 'rgba(25,30,50,.42)';
+  g.translate(8, 14);
+  for (const e of [HEAD, NECK, BODY]) { g.beginPath(); g.ellipse(e.x, e.y, e.rx * 1.04, e.ry * 1.05, 0, 0, Math.PI * 2); g.fill(); }
+  g.restore();
+}
 
-  function scheduleStep(s, t) {
-    const bar = Math.floor(s / 16) % 4;
-    const pos = s % 16;
-    const swing = (pos % 2 === 1) ? sixteenth * 0.18 : 0; // lazy swing
-    const tt = t + swing;
-    if (pos === 0) { keys(tt, chords[bar], beat * 4); bass(tt, bassNotes[bar], beat * 1.8); }
-    if (pos === 10) bass(tt, bassNotes[bar] + 7, beat * 1.2);
-    if (pos === 0 || pos === 7 || pos === 10) kick(tt);
-    if (pos === 4 || pos === 12) noiseHit(tt, 1800, 'bandpass', 0.25, 0.18); // snare
-    if (pos % 2 === 0) noiseHit(tt, 8000, 'highpass', pos % 4 === 2 ? 0.06 : 0.035, 0.05); // hats
-    if ((pos === 6 || pos === 14) && Math.random() < 0.55) {
-      pluck(tt, melodyScale[Math.floor(Math.random() * melodyScale.length)]);
+function renderUnder() {
+  if (!W || !rx) return;
+  const g = ux;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  g.setTransform(...M);
+  g.lineCap = 'round';
+  g.lineWidth = 9;
+  for (const [col, idx] of buckets.body) {
+    g.strokeStyle = col; g.beginPath();
+    for (let k = 0; k < idx.length; k++) {
+      const j = idx[k];
+      if (bodyD(rx[j], ry[j]) > .93) continue;
+      g.moveTo(rx[j], ry[j]); g.lineTo(rx[j] + gx[j] * len[j] * .4, ry[j] + gy[j] * len[j] * .4);
     }
+    g.stroke();
   }
+  // darken the underfur a bit so gaps read as depth
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'source-over';
+}
 
-  function scheduler() {
-    while (nextTime < ctx.currentTime + 0.15) {
-      scheduleStep(step, nextTime);
-      nextTime += sixteenth;
-      step++;
-    }
+// ---------------------------------------------------------------- animation state
+let time = 0, last = performance.now();
+let happy = 0, annoy = 0, headPet = 0;
+let tailP = TAIL_REST.map(p => ({ ...p }));
+let nextTwitch = 2;
+
+function rotAround(p, o, a) {
+  const c = Math.cos(a), s = Math.sin(a), x = p.x - o.x, y = p.y - o.y;
+  return { x: o.x + x * c - y * s, y: o.y + x * s + y * c };
+}
+
+function update(dt) {
+  time += dt;
+  happy = Math.max(0, happy - dt * .45);
+  annoy = Math.max(0, annoy - dt * .6);
+  headPet = Math.max(0, headPet - dt * 1.2);
+
+  // tail sway
+  const sp = .7 + annoy * 3.2;
+  const amp = .1 + annoy * .22;
+  tailPhase += dt * sp;
+  const s = Math.sin(tailPhase) * amp + Math.sin(tailPhase * 2.7 + 1) * .03;
+  const o = TAIL_REST[0];
+  tailP = [o, rotAround(TAIL_REST[1], o, s * .35), rotAround(TAIL_REST[2], o, s * .75), rotAround(TAIL_REST[3], o, s * 1.15 + Math.sin(time * 4.3) * .04 * (1 + annoy * 3))];
+
+  // ears: spring + random twitch, flatten a little when head is petted
+  nextTwitch -= dt * (1 + headPet * 4);
+  if (nextTwitch <= 0) {
+    const k = Math.random() < .5 ? 0 : 1;
+    EARS[k].vel += (k ? -1 : 1) * (2.5 + Math.random() * 3);
+    nextTwitch = 2 + Math.random() * 5;
   }
-
-  function start() {
-    init();
-    if (ctx.state === 'suspended') ctx.resume();
-    if (started) return;
-    started = true;
-    nextTime = ctx.currentTime + 0.05;
-    timer = setInterval(scheduler, 25);
-  }
-
-  // fade music based on petting activity
-  function tick() {
-    if (ctx) {
-      const active = performance.now() - lastPetAt < 900;
-      const want = active && !muted ? 1 : 0;
-      if (want !== targetGain) {
-        targetGain = want;
-        musicBus.gain.cancelScheduledValues(ctx.currentTime);
-        musicBus.gain.setTargetAtTime(want, ctx.currentTime, want ? 0.25 : 0.9);
-      }
-      const level = musicBus.gain.value;
-      eqBars.forEach(b => b.style.height = (3 + level * Math.random() * 11) + 'px');
-      if (!active) stage.classList.remove('petting');
-    }
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
-
-  // ---------- Petting ----------
-  let lastX = null, lastY = null, dist = 0, pointerDown = false;
-  const PET_DIST = 140; // px of stroking = 1 pet
-
-  function onCat(x, y) {
-    const r = stage.getBoundingClientRect();
-    const nx = (x - r.left) / r.width, ny = (y - r.top) / r.height;
-    // rough hit area: head + body
-    return nx > 0.15 && nx < 0.85 && ny > 0.15 && ny < 0.95;
-  }
-
-  function spawn(cls, txt, x, y) {
-    const r = stage.getBoundingClientRect();
-    const el = document.createElement('div');
-    el.className = cls; el.textContent = txt;
-    el.style.left = (x - r.left) + 'px';
-    el.style.top = (y - r.top) + 'px';
-    el.style.setProperty('--dx', ((Math.random() - .5) * 80) + 'px');
-    stage.appendChild(el);
-    setTimeout(() => el.remove(), 1900);
-  }
-
-  function move(x, y, isTouchOrDrag) {
-    if (!onCat(x, y)) { lastX = lastY = null; return; }
-    if (lastX !== null) {
-      const dx = x - lastX, dy = y - lastY;
-      const d = Math.hypot(dx, dy);
-      if (d > 1) {
-        start();
-        lastPetAt = performance.now();
-        stage.classList.add('petting');
-        dist += d;
-        if (dist > PET_DIST) {
-          dist = 0;
-          pets++;
-          countEl.textContent = pets;
-          try { localStorage.setItem('pets', pets); } catch {}
-          spawn('heart', Math.random() < .25 ? '♪' : '♥', x, y);
-        }
-      }
-    }
-    lastX = x; lastY = y;
-  }
-
-  stage.addEventListener('pointermove', e => move(e.clientX, e.clientY));
-  stage.addEventListener('pointerleave', () => { lastX = lastY = null; });
-  stage.addEventListener('pointerdown', e => {
-    start(); lastPetAt = performance.now();
-    stage.classList.add('petting');
-    spawn('heart', '♥', e.clientX, e.clientY);
+  EARS.forEach((e, k) => {
+    const target = (k ? -1 : 1) * .22 * Math.min(1, headPet);
+    const acc = -60 * (e.ang - target) - 9 * e.vel;
+    e.vel += acc * dt; e.ang += e.vel * dt;
   });
 
-  // ---------- Controls ----------
-  volEl.addEventListener('input', () => { if (master) master.gain.value = parseFloat(volEl.value); });
-  muteBtn.addEventListener('click', () => {
-    muted = !muted;
-    muteBtn.textContent = muted ? '🔇' : '🔊';
-    targetGain = -1; // force re-evaluate
+  // fur relaxes back
+  const relax = Math.pow(.965, dt * 60);
+  for (let j = 0; j < N; j++) { dx[j] *= relax; dy[j] *= relax; }
+
+  // positions
+  const breath = Math.sin(time * Math.PI * 2 / 3.6) * .012;
+  for (let j = 0; j < nBody; j++) {
+    const wb = Math.exp(-(((rx[j] - 540) / 170) ** 2));
+    px[j] = rx[j]; py[j] = 255 + (ry[j] - 255) * (1 + breath * wb);
+    qx[j] = gx[j]; qy[j] = gy[j];
+  }
+  for (let j = nBody; j < nBody + nEar; j++) {
+    const e = EARS[earK[j]];
+    const p = rotAround({ x: rx[j], y: ry[j] }, e.c, e.ang);
+    const c = Math.cos(e.ang), sn = Math.sin(e.ang);
+    px[j] = p.x; py[j] = p.y; qx[j] = gx[j] * c - gy[j] * sn; qy[j] = gx[j] * sn + gy[j] * c;
+  }
+  for (let j = nBody + nEar; j < N; j++) {
+    const b = bez(tailP, tt[j]);
+    const r = tailR(tt[j]) * side[j];
+    px[j] = b.x - b.ty * r; py[j] = b.y + b.tx * r;
+    let ax = b.tx - b.ty * side[j] * .3, ay = b.ty + b.tx * side[j] * .3; const l = Math.hypot(ax, ay);
+    qx[j] = ax / l; qy[j] = ay / l;
+  }
+}
+let tailPhase = 0;
+
+// ---------------------------------------------------------------- draw
+function drawBucket(list, lw) {
+  ctx.lineWidth = lw;
+  for (const [col, idx] of list) {
+    ctx.strokeStyle = col; ctx.beginPath();
+    for (let k = 0; k < idx.length; k++) {
+      const j = idx[k];
+      const x = px[j], y = py[j], L = len[j];
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + qx[j] * L * .5 + dx[j] * .35, y + qy[j] * L * .5 + dy[j] * .35, x + qx[j] * L + dx[j], y + qy[j] * L + dy[j]);
+    }
+    ctx.stroke();
+  }
+}
+
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(bg, 0, 0);
+  ctx.setTransform(...M);
+  ctx.lineCap = 'round';
+
+  // tail shadow + underfur
+  ctx.save();
+  ctx.filter = `blur(${Math.max(2, Math.round(9 * S))}px)`;
+  ctx.strokeStyle = 'rgba(25,30,50,.35)';
+  ctx.lineWidth = 40; ctx.beginPath();
+  for (let k = 0; k <= 30; k++) { const b = bez(tailP, k / 30); k ? ctx.lineTo(b.x + 7, b.y + 12) : ctx.moveTo(b.x + 7, b.y + 12); }
+  ctx.stroke();
+  ctx.restore();
+  let prev = bez(tailP, 0);
+  for (let k = 1; k <= 40; k++) {
+    const t = k / 40, b = bez(tailP, t);
+    ctx.strokeStyle = tailCols[k]; ctx.lineWidth = tailR(t) * 1.8;
+    ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    prev = b;
+  }
+  const hw = 1.25 / S * dpr;
+  drawBucket(buckets.tail, hw);
+
+  // ears
+  EARS.forEach((e, k) => {
+    const a = rotAround(e.a, e.c, e.ang), b = rotAround(e.b, e.c, e.ang), t = rotAround(e.t, e.c, e.ang);
+    ctx.fillStyle = earCol[k];
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + t.x) / 2 - 4, (a.y + t.y) / 2, t.x, t.y);
+    ctx.quadraticCurveTo((b.x + t.x) / 2 - 4, (b.y + t.y) / 2, b.x, b.y); ctx.closePath(); ctx.fill();
   });
+  drawBucket(buckets.ear, hw);
+
+  // body
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(under, 0, 0);
+  ctx.setTransform(...M);
+  drawBucket(buckets.body, hw);
+
+  // night lighting
+  if (theme === 'dark') {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = 'rgb(118,128,160)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
+function loop(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (W && rx) { update(dt); draw(); }
+  updateAudio();
+  requestAnimationFrame(loop);
+}
+
+// ---------------------------------------------------------------- petting
+const R = 56;
+let lastPt = null, down = false;
+function petAt(p, vx, vy) {
+  const R2 = R * R;
+  const c0 = clamp(Math.floor((p.x - R) / GC), 0, GCOLS - 1), c1 = clamp(Math.floor((p.x + R) / GC), 0, GCOLS - 1);
+  const r0 = clamp(Math.floor((p.y - R) / GC), 0, GROWS - 1), r1 = clamp(Math.floor((p.y + R) / GC), 0, GROWS - 1);
+  const k = down ? 1 : .75;
+  let hits = 0, grain = 0;
+  const push = j => {
+    const ex = px[j] - p.x, ey = py[j] - p.y, d2 = ex * ex + ey * ey;
+    if (d2 > R2) return;
+    const f = (1 - Math.sqrt(d2) / R) ** 2 * k;
+    dx[j] += vx * f * 2.2; dy[j] += vy * f * 2.2;
+    const m = Math.hypot(dx[j], dy[j]), lim = len[j] * 2;
+    if (m > lim) { dx[j] *= lim / m; dy[j] *= lim / m; }
+    hits++; grain += (vx * qx[j] + vy * qy[j]);
+  };
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const cell = grid[r * GCOLS + c]; for (let q = 0; q < cell.length; q++) push(cell[q]); }
+  for (let j = nBody + nEar; j < N; j++) push(j);
+  if (hits) {
+    const speed = Math.hypot(vx, vy);
+    const g = grain / hits / (speed || 1); // -1 against grain, +1 with grain
+    const amt = Math.min(speed, 40) * .004;
+    if (g > -.2) happy = Math.min(1.4, happy + amt * (1 + g));
+    else annoy = Math.min(1, annoy + amt * -g * 1.2);
+    if (p.x < 380) headPet = Math.min(2, headPet + amt * 3);
+  }
+}
+function onMove(e) {
+  const p = toVirtual(e.offsetX, e.offsetY);
+  if (lastPt) {
+    let vx = p.x - lastPt.x, vy = p.y - lastPt.y;
+    const d = Math.hypot(vx, vy);
+    if (d > 0.5 && d < 400) {
+      const steps = Math.ceil(d / (R * .4));
+      for (let s = 1; s <= steps; s++) {
+        petAt({ x: lastPt.x + vx * s / steps, y: lastPt.y + vy * s / steps }, vx / steps, vy / steps);
+      }
+    }
+  }
+  lastPt = p;
+}
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || down) onMove(e); });
+cv.addEventListener('pointerdown', e => {
+  down = true; cv.classList.add('active'); cv.setPointerCapture(e.pointerId);
+  lastPt = toVirtual(e.offsetX, e.offsetY); initAudio();
+});
+const up = () => { down = false; cv.classList.remove('active'); };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerleave', () => { lastPt = null; });
+document.addEventListener('pointerdown', initAudio, { once: true });
+
+// ---------------------------------------------------------------- purr (synthesized)
+let actx = null, purrOut = null;
+function initAudio() {
+  if (actx) { if (actx.state === 'suspended') actx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  actx = new AC();
+  const buf = actx.createBuffer(1, actx.sampleRate * 2, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  let b = 0;
+  for (let i = 0; i < d.length; i++) { b = .97 * b + .03 * (Math.random() * 2 - 1); d[i] = b * 6; } // brown-ish noise
+  const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260; lp.Q.value = 1.2;
+  const pk = actx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 70; pk.gain.value = 10; pk.Q.value = 1;
+  const am = actx.createGain(); am.gain.value = .5;
+  const lfo = actx.createOscillator(); lfo.frequency.value = 25;
+  const lfoG = actx.createGain(); lfoG.gain.value = .5;
+  lfo.connect(lfoG).connect(am.gain);
+  purrOut = actx.createGain(); purrOut.gain.value = 0;
+  src.connect(lp).connect(pk).connect(am).connect(purrOut).connect(actx.destination);
+  src.start(); lfo.start();
+  purrLfo = lfo;
+}
+let purrLfo = null;
+function updateAudio() {
+  if (!actx || !purrOut) return;
+  const breath = .5 + .5 * Math.sin(time * Math.PI * 2 / 3.6);
+  const level = muted ? 0 : vol * smooth(0, 1, happy) * (1 - annoy * .8) * (.55 + .45 * breath);
+  purrOut.gain.setTargetAtTime(level * .9, actx.currentTime, .12);
+  purrLfo.frequency.setTargetAtTime(23 + breath * 4, actx.currentTime, .2);
+}
+
+// ---------------------------------------------------------------- UI
+const ICONS = {
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  vol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+  mute: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+};
+const themeBtn = document.getElementById('themeBtn');
+const muteBtn = document.getElementById('muteBtn');
+function applyTheme() {
+  document.documentElement.dataset.theme = theme;
+  themeBtn.innerHTML = theme === 'dark' ? ICONS.sun : ICONS.moon;
+}
+themeBtn.onclick = () => { theme = theme === 'dark' ? 'light' : 'dark'; store.set('theme', theme); applyTheme(); };
+function applyMute() { muteBtn.innerHTML = muted ? ICONS.mute : ICONS.vol; muteBtn.setAttribute('aria-pressed', muted); }
+muteBtn.onclick = () => { muted = !muted; store.set('muted', muted ? '1' : '0'); applyMute(); initAudio(); };
+document.getElementById('fsBtn').onclick = () => {
+  const el = document.getElementById('app');
+  if (document.fullscreenElement) document.exitFullscreen();
+  else (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+};
+const panel = document.getElementById('panel');
+document.getElementById('settingsBtn').onclick = e => { e.stopPropagation(); panel.hidden = !panel.hidden; };
+document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target)) panel.hidden = true; });
+const sLen = document.getElementById('sLen'), sDen = document.getElementById('sDen'), sVol = document.getElementById('sVol');
+furLen = +store.get('furLen', 1); furDen = +store.get('furDen', 1); vol = +store.get('vol', .8);
+sLen.value = furLen; sDen.value = furDen; sVol.value = vol;
+let rebuildT = 0;
+const rebuildSoon = () => { clearTimeout(rebuildT); rebuildT = setTimeout(buildStrokes, 60); };
+sLen.oninput = () => { furLen = +sLen.value; store.set('furLen', furLen); rebuildSoon(); };
+sDen.oninput = () => { furDen = +sDen.value; store.set('furDen', furDen); rebuildSoon(); };
+sVol.oninput = () => { vol = +sVol.value; store.set('vol', vol); };
+
+// swatches
+const swWrap = document.getElementById('swatches');
+function renderSwatch(c, pat) {
+  const s = 132; c.width = c.height = s;
+  const g = c.getContext('2d');
+  seed = 4242;
+  const map = (x, y) => patternInput(400 + x / s * 200, 175 + y / s * 160, 'body');
+  const base = pat.f(map(s / 2, s / 2));
+  g.fillStyle = toKey(base.map(v => v * .8)); g.fillRect(0, 0, s, s);
+  g.lineCap = 'round'; g.lineWidth = 1.6;
+  const L = 13 * (pat.len || 1);
+  for (let k = 0; k < 1500; k++) {
+    const x = rand() * (s + 20) - 20, y = rand() * (s + 20) - 20;
+    const col = pat.f(map(x, y)).map(v => v * (.84 + rand() * .3));
+    const a = .55 + (fbm(x * .03, y * .03, 9) - .5) * .8;
+    g.strokeStyle = toKey(col); g.beginPath(); g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a) * L * .5, y + Math.sin(a) * L * .5 + 1, x + Math.cos(a) * L, y + Math.sin(a) * L + 2); g.stroke();
+  }
+  const rg = g.createRadialGradient(s * .38, s * .35, s * .1, s / 2, s / 2, s * .55);
+  rg.addColorStop(0, 'rgba(255,255,255,.12)'); rg.addColorStop(1, 'rgba(0,0,0,.25)');
+  g.fillStyle = rg; g.fillRect(0, 0, s, s);
+}
+PATTERNS.forEach((pat, k) => {
+  const b = document.createElement('button');
+  b.className = 'swatch'; b.title = pat.name; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', pat.name);
+  const c = document.createElement('canvas'); renderSwatch(c, pat);
+  const chk = document.createElement('span'); chk.className = 'check'; chk.innerHTML = ICONS.check;
+  b.append(c, chk);
+  b.onclick = () => { patIdx = k; store.set('pattern', pat.id); markSel(); buildStrokes(); };
+  swWrap.appendChild(b);
+});
+function markSel() {
+  [...swWrap.children].forEach((b, k) => { b.classList.toggle('sel', k === patIdx); b.setAttribute('aria-checked', k === patIdx); });
+}
+
+// ---------------------------------------------------------------- boot
+applyTheme(); applyMute(); markSel();
+new ResizeObserver(() => layout()).observe(card);
+layout();
+buildStrokes();
+swWrap.children[patIdx]?.scrollIntoView({ inline: 'center', block: 'nearest' });
+requestAnimationFrame(loop);
 })();
 </script>
 </body>
