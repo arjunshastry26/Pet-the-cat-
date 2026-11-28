@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet the Cat</title>
+<meta name="description" content="Pet the cat. Get lofi beats.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐈</text></svg>">
+<style>
+  :root {
+    --bg1: #fbe9d7;
+    --bg2: #f6d5c3;
+    --ink: #4a3a3a;
+    --muted: #8a7070;
+    --fur: #f2a65a;
+    --fur-dark: #d9823b;
+    --belly: #fff3e3;
+    --nose: #e77b8a;
+    --heart: #ff6b8b;
+    --card: rgba(255,255,255,.55);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg1: #1f1b2e;
+      --bg2: #2b2440;
+      --ink: #f1e6ff;
+      --muted: #a99bc0;
+      --card: rgba(255,255,255,.08);
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(circle at 50% 30%, var(--bg2), var(--bg1) 70%);
+    color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden; user-select: none; -webkit-user-select: none;
+    touch-action: none;
+  }
+  h1 { margin: 0 0 .2em; font-size: clamp(1.8rem, 6vw, 3rem); letter-spacing: .02em; }
+  .sub { margin: 0 0 1rem; color: var(--muted); font-size: 1rem; text-align: center; padding: 0 16px; }
+  #stage { position: relative; width: min(420px, 90vw); aspect-ratio: 1 / 1; cursor: grab; }
+  #stage.petting { cursor: grabbing; }
+  #cat { width: 100%; height: 100%; display: block; overflow: visible; }
+  #cat .body-g { transform-origin: 200px 330px; transition: transform .25s ease; }
+  #stage.petting #cat .body-g { animation: squish .5s ease-in-out infinite alternate; }
+  @keyframes squish { from { transform: scale(1,1); } to { transform: scale(1.03,.97); } }
+  #cat .tail { transform-origin: 300px 320px; animation: tail 2.4s ease-in-out infinite alternate; }
+  #stage.petting #cat .tail { animation-duration: .7s; }
+  @keyframes tail { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
+  #cat .eyes-open { transition: opacity .15s; }
+  #cat .eyes-happy { opacity: 0; transition: opacity .15s; }
+  #stage.petting #cat .eyes-open { opacity: 0; }
+  #stage.petting #cat .eyes-happy { opacity: 1; }
+  #cat .blush { opacity: 0; transition: opacity .3s; }
+  #stage.petting #cat .blush { opacity: .7; }
+  .heart {
+    position: absolute; pointer-events: none; font-size: 22px; color: var(--heart);
+    animation: float 1.4s ease-out forwards;
+  }
+  @keyframes float {
+    from { opacity: 1; transform: translate(-50%, -50%) scale(.6); }
+    to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% - 90px)) scale(1.2); }
+  }
+  .note { position: absolute; pointer-events: none; font-size: 20px; color: var(--muted); animation: float 1.8s ease-out forwards; }
+  .stats {
+    margin-top: 1rem; background: var(--card); border-radius: 999px; padding: .5rem 1.2rem;
+    display: flex; gap: 1.2rem; align-items: center; font-size: 1rem; backdrop-filter: blur(6px);
+  }
+  .stats b { font-variant-numeric: tabular-nums; }
+  button {
+    font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: .2rem .4rem;
+    border-radius: 8px;
+  }
+  button:hover { background: rgba(0,0,0,.06); }
+  #vol { width: 90px; accent-color: var(--fur-dark); }
+  .eq { display: inline-flex; gap: 2px; align-items: flex-end; height: 14px; width: 18px; }
+  .eq span { width: 4px; background: var(--fur-dark); height: 3px; border-radius: 2px; transition: height .1s; }
+  footer { position: fixed; bottom: 10px; font-size: .8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+  <h1>pet the cat</h1>
+  <p class="sub">move your cursor (or finger) across the cat. it plays lofi when it's happy.</p>
+
+  <div id="stage" aria-label="A cat you can pet">
+    <svg id="cat" viewBox="0 0 400 400" aria-hidden="true">
+      <ellipse cx="200" cy="368" rx="120" ry="14" fill="rgba(0,0,0,.12)"/>
+      <g class="tail">
+        <path d="M290 330 C 360 320, 370 250, 340 210" stroke="var(--fur-dark)" stroke-width="26" fill="none" stroke-linecap="round"/>
+      </g>
+      <g class="body-g">
+        <!-- body -->
+        <ellipse cx="200" cy="300" rx="110" ry="72" fill="var(--fur)"/>
+        <ellipse cx="200" cy="318" rx="62" ry="44" fill="var(--belly)"/>
+        <!-- paws -->
+        <ellipse cx="150" cy="362" rx="26" ry="14" fill="var(--fur)"/>
+        <ellipse cx="250" cy="362" rx="26" ry="14" fill="var(--fur)"/>
+        <!-- head -->
+        <g class="head">
+          <path d="M112 150 L128 60 L182 118 Z" fill="var(--fur)"/>
+          <path d="M288 150 L272 60 L218 118 Z" fill="var(--fur)"/>
+          <path d="M128 135 L136 85 L166 118 Z" fill="var(--nose)" opacity=".55"/>
+          <path d="M272 135 L264 85 L234 118 Z" fill="var(--nose)" opacity=".55"/>
+          <ellipse cx="200" cy="180" rx="100" ry="85" fill="var(--fur)"/>
+          <!-- stripes -->
+          <path d="M200 98 v26 M180 102 v18 M220 102 v18" stroke="var(--fur-dark)" stroke-width="7" stroke-linecap="round"/>
+          <!-- eyes -->
+          <g class="eyes-open" fill="#3a2a2a">
+            <ellipse cx="160" cy="178" rx="11" ry="15"/>
+            <ellipse cx="240" cy="178" rx="11" ry="15"/>
+            <circle cx="164" cy="172" r="4" fill="#fff"/>
+            <circle cx="244" cy="172" r="4" fill="#fff"/>
+          </g>
+          <g class="eyes-happy" stroke="#3a2a2a" stroke-width="6" fill="none" stroke-linecap="round">
+            <path d="M146 182 Q160 166 174 182"/>
+            <path d="M226 182 Q240 166 254 182"/>
+          </g>
+          <ellipse class="blush" cx="138" cy="212" rx="16" ry="9" fill="var(--nose)"/>
+          <ellipse class="blush" cx="262" cy="212" rx="16" ry="9" fill="var(--nose)"/>
+          <!-- nose & mouth -->
+          <path d="M192 202 L208 202 L200 212 Z" fill="var(--nose)"/>
+          <path d="M200 212 Q192 226 182 220 M200 212 Q208 226 218 220" stroke="#3a2a2a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <!-- whiskers -->
+          <g stroke="#3a2a2a" stroke-width="2.5" stroke-linecap="round" opacity=".6">
+            <path d="M120 200 L70 192 M120 210 L68 214"/>
+            <path d="M280 200 L330 192 M280 210 L332 214"/>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <div class="stats">
+    <span>pets: <b id="count">0</b></span>
+    <span class="eq" aria-hidden="true"><span></span><span></span><span></span></span>
+    <button id="mute" title="Mute / unmute">🔊</button>
+    <input id="vol" type="range" min="0" max="1" step="0.01" value="0.7" aria-label="Volume">
+  </div>
+
+  <footer>made with ♡ and a little web audio</footer>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const countEl = document.getElementById('count');
+  const muteBtn = document.getElementById('mute');
+  const volEl = document.getElementById('vol');
+  const eqBars = document.querySelectorAll('.eq span');
+
+  let pets = 0;
+  try { pets = parseInt(localStorage.getItem('pets') || '0', 10) || 0; } catch {}
+  countEl.textContent = pets;
+
+  // ---------- Lofi engine (all synthesized, no files) ----------
+  let ctx, master, musicBus, filter, started = false, muted = false;
+  const BPM = 78, beat = 60 / BPM, sixteenth = beat / 4;
+  // Cozy jazzy progression: Fmaj7 - Em7 - Dm7 - Cmaj7 (as MIDI notes)
+  const chords = [
+    [53, 57, 60, 64], // Fmaj7
+    [52, 55, 59, 62], // Em7
+    [50, 53, 57, 60], // Dm7
+    [48, 52, 55, 59], // Cmaj7
+  ];
+  const bassNotes = [41, 40, 38, 36];
+  const melodyScale = [72, 74, 76, 79, 81, 84]; // C major pentatonic-ish
+  let step = 0, nextTime = 0, timer = null;
+  let targetGain = 0;
+  let lastPetAt = 0;
+
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function init() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = parseFloat(volEl.value);
+    master.connect(ctx.destination);
+
+    // music bus fades in while petting, out when you stop
+    musicBus = ctx.createGain();
+    musicBus.gain.value = 0;
+    filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    filter.Q.value = 0.7;
+    musicBus.connect(filter);
+    filter.connect(master);
+
+    // gentle wobble (tape wow) on the filter
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.25; lfoGain.gain.value = 250;
+    lfo.connect(lfoGain).connect(filter.frequency); lfo.start();
+
+    // vinyl crackle
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      d[i] = (Math.random() * 2 - 1) * 0.012;
+      if (Math.random() < 0.0006) d[i] = (Math.random() * 2 - 1) * 0.5;
+    }
+    const crackle = ctx.createBufferSource();
+    crackle.buffer = buf; crackle.loop = true;
+    const cf = ctx.createBiquadFilter(); cf.type = 'highpass'; cf.frequency.value = 1200;
+    const cg = ctx.createGain(); cg.gain.value = 0.35;
+    crackle.connect(cf).connect(cg).connect(musicBus);
+    crackle.start();
+
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
+    const nd = noiseBuf.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  }
+  let noiseBuf;
+
+  function keys(t, notes, dur) {
+    notes.forEach((n, i) => {
+      const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+      const g = ctx.createGain();
+      o1.type = 'triangle'; o2.type = 'sine';
+      o1.frequency.value = mtof(n); o2.frequency.value = mtof(n) * 2.001;
+      o1.detune.value = (Math.random() - .5) * 12;
+      const tt = t + i * 0.018; // slight strum
+      g.gain.setValueAtTime(0, tt);
+      g.gain.linearRampToValueAtTime(0.06, tt + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.02, tt + 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + dur);
+      const g2 = ctx.createGain(); g2.gain.value = 0.25;
+      o1.connect(g); o2.connect(g2).connect(g); g.connect(musicBus);
+      o1.start(tt); o2.start(tt); o1.stop(tt + dur + .05); o2.stop(tt + dur + .05);
+    });
+  }
+  function bass(t, n, dur) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = mtof(n);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(musicBus); o.start(t); o.stop(t + dur + .05);
+  }
+  function kick(t) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(120, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.15);
+    g.gain.setValueAtTime(0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g).connect(musicBus); o.start(t); o.stop(t + 0.4);
+  }
+  function noiseHit(t, freq, type, vol, dur) {
+    const s = ctx.createBufferSource(); s.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f).connect(g).connect(musicBus); s.start(t); s.stop(t + dur + .02);
+  }
+  function pluck(t, n) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = mtof(n);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.05, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
+    o.connect(g).connect(musicBus); o.start(t); o.stop(t + 1);
+  }
+
+  function scheduleStep(s, t) {
+    const bar = Math.floor(s / 16) % 4;
+    const pos = s % 16;
+    const swing = (pos % 2 === 1) ? sixteenth * 0.18 : 0; // lazy swing
+    const tt = t + swing;
+    if (pos === 0) { keys(tt, chords[bar], beat * 4); bass(tt, bassNotes[bar], beat * 1.8); }
+    if (pos === 10) bass(tt, bassNotes[bar] + 7, beat * 1.2);
+    if (pos === 0 || pos === 7 || pos === 10) kick(tt);
+    if (pos === 4 || pos === 12) noiseHit(tt, 1800, 'bandpass', 0.25, 0.18); // snare
+    if (pos % 2 === 0) noiseHit(tt, 8000, 'highpass', pos % 4 === 2 ? 0.06 : 0.035, 0.05); // hats
+    if ((pos === 6 || pos === 14) && Math.random() < 0.55) {
+      pluck(tt, melodyScale[Math.floor(Math.random() * melodyScale.length)]);
+    }
+  }
+
+  function scheduler() {
+    while (nextTime < ctx.currentTime + 0.15) {
+      scheduleStep(step, nextTime);
+      nextTime += sixteenth;
+      step++;
+    }
+  }
+
+  function start() {
+    init();
+    if (ctx.state === 'suspended') ctx.resume();
+    if (started) return;
+    started = true;
+    nextTime = ctx.currentTime + 0.05;
+    timer = setInterval(scheduler, 25);
+  }
+
+  // fade music based on petting activity
+  function tick() {
+    if (ctx) {
+      const active = performance.now() - lastPetAt < 900;
+      const want = active && !muted ? 1 : 0;
+      if (want !== targetGain) {
+        targetGain = want;
+        musicBus.gain.cancelScheduledValues(ctx.currentTime);
+        musicBus.gain.setTargetAtTime(want, ctx.currentTime, want ? 0.25 : 0.9);
+      }
+      const level = musicBus.gain.value;
+      eqBars.forEach(b => b.style.height = (3 + level * Math.random() * 11) + 'px');
+      if (!active) stage.classList.remove('petting');
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // ---------- Petting ----------
+  let lastX = null, lastY = null, dist = 0, pointerDown = false;
+  const PET_DIST = 140; // px of stroking = 1 pet
+
+  function onCat(x, y) {
+    const r = stage.getBoundingClientRect();
+    const nx = (x - r.left) / r.width, ny = (y - r.top) / r.height;
+    // rough hit area: head + body
+    return nx > 0.15 && nx < 0.85 && ny > 0.15 && ny < 0.95;
+  }
+
+  function spawn(cls, txt, x, y) {
+    const r = stage.getBoundingClientRect();
+    const el = document.createElement('div');
+    el.className = cls; el.textContent = txt;
+    el.style.left = (x - r.left) + 'px';
+    el.style.top = (y - r.top) + 'px';
+    el.style.setProperty('--dx', ((Math.random() - .5) * 80) + 'px');
+    stage.appendChild(el);
+    setTimeout(() => el.remove(), 1900);
+  }
+
+  function move(x, y, isTouchOrDrag) {
+    if (!onCat(x, y)) { lastX = lastY = null; return; }
+    if (lastX !== null) {
+      const dx = x - lastX, dy = y - lastY;
+      const d = Math.hypot(dx, dy);
+      if (d > 1) {
+        start();
+        lastPetAt = performance.now();
+        stage.classList.add('petting');
+        dist += d;
+        if (dist > PET_DIST) {
+          dist = 0;
+          pets++;
+          countEl.textContent = pets;
+          try { localStorage.setItem('pets', pets); } catch {}
+          spawn('heart', Math.random() < .25 ? '♪' : '♥', x, y);
+        }
+      }
+    }
+    lastX = x; lastY = y;
+  }
+
+  stage.addEventListener('pointermove', e => move(e.clientX, e.clientY));
+  stage.addEventListener('pointerleave', () => { lastX = lastY = null; });
+  stage.addEventListener('pointerdown', e => {
+    start(); lastPetAt = performance.now();
+    stage.classList.add('petting');
+    spawn('heart', '♥', e.clientX, e.clientY);
+  });
+
+  // ---------- Controls ----------
+  volEl.addEventListener('input', () => { if (master) master.gain.value = parseFloat(volEl.value); });
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '🔇' : '🔊';
+    targetGain = -1; // force re-evaluate
+  });
+})();
+</script>
+</body>
+</html>
